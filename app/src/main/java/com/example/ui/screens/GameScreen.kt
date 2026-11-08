@@ -160,50 +160,172 @@ fun GameScreen(
         }
     }
 
-    val cyclingThemes = remember {
+    // Data structure for the 6 premium gameplay background themes
+    data class GameplayTheme(
+        val name: String,
+        val top: Color,
+        val mid: Color,
+        val bottom: Color,
+        val primaryParticle: Color,
+        val secondaryParticle: Color,
+        val haloColor: Color,
+        val innerHaloColor: Color,
+        val crossColor: Color
+    )
+
+    // Sequence of 6 beautiful premium colors:
+    // 1. Dark Chocolate Brown
+    // 2. Deep Royal Blue
+    // 3. Dark Purple
+    // 4. Deep Emerald Green
+    // 5. Dark Burgundy
+    // 6. Midnight Black
+    val gameplayThemes = remember {
         listOf(
-            AnimatedBackground.ROYAL_GOLD,
-            AnimatedBackground.DEEP_OCEAN,
-            AnimatedBackground.EMERALD_FOREST,
-            AnimatedBackground.GALAXY,
-            AnimatedBackground.SUNSET
+            GameplayTheme(
+                name = "Dark Chocolate Brown",
+                top = Color(0xFF2E170B),
+                mid = Color(0xFF1C0D05),
+                bottom = Color(0xFF0F0602),
+                primaryParticle = Color(0xFFFDE047),
+                secondaryParticle = Color(0xFFF59E0B),
+                haloColor = Color(0xFFF59E0B),
+                innerHaloColor = Color(0xFFFEF3C7),
+                crossColor = Color(0xFFFFFBEB)
+            ),
+            GameplayTheme(
+                name = "Deep Royal Blue",
+                top = Color(0xFF0C2442),
+                mid = Color(0xFF07172C),
+                bottom = Color(0xFF030B17),
+                primaryParticle = Color(0xFF38BDF8),
+                secondaryParticle = Color(0xFF0284C7),
+                haloColor = Color(0xFF0284C7),
+                innerHaloColor = Color(0xFFBAE6FD),
+                crossColor = Color(0xFFF0F9FF)
+            ),
+            GameplayTheme(
+                name = "Dark Purple",
+                top = Color(0xFF24143D),
+                mid = Color(0xFF150B26),
+                bottom = Color(0xFF0A0414),
+                primaryParticle = Color(0xFFC084FC),
+                secondaryParticle = Color(0xFF818CF8),
+                haloColor = Color(0xFF818CF8),
+                innerHaloColor = Color(0xFFC7D2FE),
+                crossColor = Color(0xFFEEF2FF)
+            ),
+            GameplayTheme(
+                name = "Deep Emerald Green",
+                top = Color(0xFF0D2E1C),
+                mid = Color(0xFF081F12),
+                bottom = Color(0xFF030F08),
+                primaryParticle = Color(0xFF86EFAC),
+                secondaryParticle = Color(0xFF10B981),
+                haloColor = Color(0xFF10B981),
+                innerHaloColor = Color(0xFFA7F3D0),
+                crossColor = Color(0xFFECFDF5)
+            ),
+            GameplayTheme(
+                name = "Dark Burgundy",
+                top = Color(0xFF3D121B),
+                mid = Color(0xFF280911),
+                bottom = Color(0xFF150308),
+                primaryParticle = Color(0xFFFB7185),
+                secondaryParticle = Color(0xFFF97316),
+                haloColor = Color(0xFFF97316),
+                innerHaloColor = Color(0xFFFED7AA),
+                crossColor = Color(0xFFFFF7ED)
+            ),
+            GameplayTheme(
+                name = "Midnight Black",
+                top = Color(0xFF181C24),
+                mid = Color(0xFF0F1218),
+                bottom = Color(0xFF06070A),
+                primaryParticle = Color(0xFF94A3B8),
+                secondaryParticle = Color(0xFF64748B),
+                haloColor = Color(0xFF64748B),
+                innerHaloColor = Color(0xFFCBD5E1),
+                crossColor = Color(0xFFF8FAFC)
+            )
         )
     }
 
-    var cycleStep by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(35_000L) // Smooth cross-fade to next theme every 35 seconds of gameplay
-            cycleStep++
+    // Determine initial color from user's selected animated background if set,
+    // otherwise start with Dark Chocolate Brown
+    val initialThemeIndex = remember {
+        when (gameState.animatedBackground) {
+            AnimatedBackground.DEEP_OCEAN, AnimatedBackground.SPACE -> 1 // Deep Royal Blue
+            AnimatedBackground.GALAXY -> 2 // Dark Purple
+            AnimatedBackground.EMERALD_FOREST, AnimatedBackground.JUNGLE -> 3 // Deep Emerald Green
+            AnimatedBackground.SUNSET, AnimatedBackground.FESTIVAL -> 4 // Dark Burgundy
+            else -> 0 // Dark Chocolate Brown
         }
     }
 
-    val activeTheme = remember(gameState.animatedBackground, cycleStep) {
-        val baseIndex = cyclingThemes.indexOf(gameState.animatedBackground)
-        if (baseIndex >= 0) {
-            cyclingThemes[(baseIndex + cycleStep) % cyclingThemes.size]
-        } else {
-            cyclingThemes[cycleStep % cyclingThemes.size]
+    // Automatically transition through the 6 colors continuously during gameplay:
+    // Each color remains visible for 9 seconds before smoothly crossfading to the next.
+    // The sequence repeats in a continuous loop throughout the entire match.
+    // Automatically paused when game is over, and automatically stopped when leaving GameScreen.
+    var currentCycleStep by remember { mutableIntStateOf(0) }
+    LaunchedEffect(gameState.isGameOver) {
+        if (!gameState.isGameOver) {
+            while (true) {
+                delay(9_000L) // 9 seconds dwell time for each color
+                currentCycleStep++
+            }
         }
     }
 
-    val themeColors = activeTheme.gradientColors
+    val activeColorTheme = remember(currentCycleStep, initialThemeIndex) {
+        val themeIdx = (initialThemeIndex + currentCycleStep) % gameplayThemes.size
+        gameplayThemes[themeIdx]
+    }
+
+    // Smooth 2.5-second crossfade color interpolation between color transitions (no jumps or flickering)
     val animTopColor by animateColorAsState(
-        targetValue = themeColors.getOrElse(0) { Color(0xFF381F13) },
+        targetValue = activeColorTheme.top,
         animationSpec = tween(durationMillis = 2500, easing = LinearEasing),
         label = "bgTopAnim"
     )
     val animMidColor by animateColorAsState(
-        targetValue = themeColors.getOrElse(1) { Color(0xFF241209) },
+        targetValue = activeColorTheme.mid,
         animationSpec = tween(durationMillis = 2500, easing = LinearEasing),
         label = "bgMidAnim"
     )
     val animBottomColor by animateColorAsState(
-        targetValue = themeColors.getOrElse(2) { Color(0xFF140804) },
+        targetValue = activeColorTheme.bottom,
         animationSpec = tween(durationMillis = 2500, easing = LinearEasing),
         label = "bgBottomAnim"
     )
     val bgGradientColors = listOf(animTopColor, animMidColor, animBottomColor)
+
+    // Animated particle colors matching current background theme
+    val animParticlePrimary by animateColorAsState(
+        targetValue = activeColorTheme.primaryParticle,
+        animationSpec = tween(durationMillis = 2500, easing = LinearEasing),
+        label = "particlePrimaryAnim"
+    )
+    val animParticleSecondary by animateColorAsState(
+        targetValue = activeColorTheme.secondaryParticle,
+        animationSpec = tween(durationMillis = 2500, easing = LinearEasing),
+        label = "particleSecondaryAnim"
+    )
+    val animHaloColor by animateColorAsState(
+        targetValue = activeColorTheme.haloColor,
+        animationSpec = tween(durationMillis = 2500, easing = LinearEasing),
+        label = "haloColorAnim"
+    )
+    val animInnerHaloColor by animateColorAsState(
+        targetValue = activeColorTheme.innerHaloColor,
+        animationSpec = tween(durationMillis = 2500, easing = LinearEasing),
+        label = "innerHaloColorAnim"
+    )
+    val animCrossColor by animateColorAsState(
+        targetValue = activeColorTheme.crossColor,
+        animationSpec = tween(durationMillis = 2500, easing = LinearEasing),
+        label = "crossColorAnim"
+    )
 
     BoxWithConstraints(
         modifier = modifier
@@ -215,10 +337,14 @@ fun GameScreen(
         // Calculate max available board height so that the board, dice controls, bottom actions, and reserved banner fit comfortably
         val maxBoardDimension = (screenHeight - 200.dp).coerceAtLeast(240.dp)
 
-        // Subtle Glowing Star Sparkles & Ambient Waves in Background (matching theme & avoiding board)
+        // Subtle Glowing Star Sparkles & Ambient Waves in Background (harmonizing smoothly with the 6 cycling background themes)
         BackgroundSparklesCanvas(
             boardBounds = boardBounds,
-            animatedBackground = activeTheme,
+            primaryParticleColor = animParticlePrimary,
+            secondaryParticleColor = animParticleSecondary,
+            haloBaseColor = animHaloColor,
+            innerBaseColor = animInnerHaloColor,
+            crossBaseColor = animCrossColor,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -929,7 +1055,11 @@ private val SPARKLE_ITEMS = listOf(
 @Composable
 fun BackgroundSparklesCanvas(
     boardBounds: Rect? = null,
-    animatedBackground: AnimatedBackground = AnimatedBackground.ROYAL_PALACE,
+    primaryParticleColor: Color = Color(0xFFFDE047),
+    secondaryParticleColor: Color = Color(0xFFF59E0B),
+    haloBaseColor: Color = Color(0xFFF59E0B),
+    innerBaseColor: Color = Color(0xFFFEF3C7),
+    crossBaseColor: Color = Color(0xFFFFFBEB),
     modifier: Modifier = Modifier
 ) {
     // Continuous, monotonic time stream across entire play session with zero reset/loop jumps
@@ -973,7 +1103,7 @@ fun BackgroundSparklesCanvas(
         }
 
         // Subtle ambient moving light waves in the background
-        val waveColor1 = animatedBackground.primaryParticleColor.copy(alpha = 0.045f)
+        val waveColor1 = primaryParticleColor.copy(alpha = 0.045f)
         val wavePath1 = Path().apply {
             moveTo(0f, h * 0.18f + 20f * sin(t * 0.45f))
             cubicTo(
@@ -987,7 +1117,7 @@ fun BackgroundSparklesCanvas(
         }
         drawPath(wavePath1, waveColor1)
 
-        val waveColor2 = animatedBackground.secondaryParticleColor.copy(alpha = 0.035f)
+        val waveColor2 = secondaryParticleColor.copy(alpha = 0.035f)
         val wavePath2 = Path().apply {
             moveTo(0f, h * 0.82f + 22f * cos(t * 0.38f))
             cubicTo(
@@ -1197,34 +1327,7 @@ fun BackgroundSparklesCanvas(
 
             val finalPt = Offset(finalX, finalY)
 
-            // Dynamic particle colors matching selected ambient background theme
-            val (haloBaseColor, innerBaseColor, crossBaseColor) = when (animatedBackground) {
-                AnimatedBackground.ROYAL_GOLD, AnimatedBackground.ROYAL_PALACE -> Triple(
-                    Color(0xFFF59E0B), // Warm royal amber
-                    Color(0xFFFEF3C7), // Warm golden cream
-                    Color(0xFFFFFBEB)  // Brilliant star white
-                )
-                AnimatedBackground.DEEP_OCEAN -> Triple(
-                    Color(0xFF0284C7), // Deep oceanic cyan/blue
-                    Color(0xFFBAE6FD), // Shimmering seafoam
-                    Color(0xFFF0F9FF)  // Crystalline sea white
-                )
-                AnimatedBackground.EMERALD_FOREST, AnimatedBackground.JUNGLE -> Triple(
-                    Color(0xFF10B981), // Emerald firefly glow
-                    Color(0xFFA7F3D0), // Soft mint luminescence
-                    Color(0xFFECFDF5)  // Pale green star
-                )
-                AnimatedBackground.GALAXY, AnimatedBackground.SPACE -> Triple(
-                    Color(0xFF818CF8), // Deep celestial periwinkle
-                    Color(0xFFC7D2FE), // Soft nebula white
-                    Color(0xFFEEF2FF)  // Brilliant starlight
-                )
-                AnimatedBackground.SUNSET, AnimatedBackground.FESTIVAL -> Triple(
-                    Color(0xFFF97316), // Warm festival lantern amber
-                    Color(0xFFFED7AA), // Festive peach shimmer
-                    Color(0xFFFFF7ED)  // Sparkler white
-                )
-            }
+
 
             // Subtle glowing shimmer (independent gentle pulse for each sparkle)
             val shimmer = ((sin(t * item.glowSpeed + item.glowPhase) + 1f) * 0.5f).coerceIn(0f, 1f)

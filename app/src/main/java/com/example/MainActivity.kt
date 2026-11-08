@@ -120,6 +120,8 @@ fun LudoAppRoot(
                 onDifficultySelected = { viewModel.setAiDifficulty(it) },
                 boardTheme = gameState.boardTheme,
                 onSetBoardTheme = { viewModel.setBoardTheme(it) },
+                animatedBackground = gameState.animatedBackground,
+                onSetAnimatedBackground = { viewModel.setAnimatedBackground(it) },
                 onStartGame = { mode, count, color, names, avatars ->
                     viewModel.stopMenuMusic(0L)
                     viewModel.startNewGame(

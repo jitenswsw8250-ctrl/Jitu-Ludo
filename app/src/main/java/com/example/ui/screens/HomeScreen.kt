@@ -82,6 +82,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.AiDifficulty
+import com.example.model.AnimatedBackground
 import com.example.model.BoardTheme
 import com.example.model.GameMode
 import com.example.model.PlayerAvatar
@@ -91,7 +92,7 @@ import com.example.model.PlayerTeam
 /**
  * Premium Game Setup Screen for JITU LUDO.
  *
- * Designed with a luxury dark brown & deep emerald theme, golden borders,
+ * Designed with dynamic animated themes, golden borders,
  * glowing electric blue highlights, responsive vertical scrolling, and
  * a docked "START GAME" button that is ALWAYS visible and directly accessible
  * above the system navigation bar across all phone sizes (360x800, 375x812, 412x915).
@@ -110,6 +111,8 @@ fun HomeScreen(
     onDifficultySelected: (AiDifficulty) -> Unit = {},
     boardTheme: BoardTheme = BoardTheme.CLASSIC,
     onSetBoardTheme: (BoardTheme) -> Unit = {},
+    animatedBackground: AnimatedBackground = AnimatedBackground.ROYAL_PALACE,
+    onSetAnimatedBackground: (AnimatedBackground) -> Unit = {},
     savedAvatars: Map<PlayerColor, PlayerAvatar> = emptyMap(),
     onStartGame: (mode: GameMode, playerCount: Int, humanColor: PlayerColor, names: Map<PlayerColor, String>, avatars: Map<PlayerColor, PlayerAvatar>) -> Unit,
     onOpenRules: () -> Unit,
@@ -146,19 +149,24 @@ fun HomeScreen(
         )
     }
 
+    val themeColors = animatedBackground.gradientColors
+    val bgColors = remember(animatedBackground) {
+        if (themeColors.isNotEmpty()) {
+            listOf(
+                themeColors.getOrElse(0) { Color(0xFF2B140A) },
+                themeColors.getOrElse(1) { Color(0xFF1B0B04) },
+                themeColors.getOrElse(2) { Color(0xFF140804) },
+                Color(0xFF0A0402)
+            )
+        } else {
+            listOf(Color(0xFF2B140A), Color(0xFF1B0B04), Color(0xFF101C12), Color(0xFF0A120D))
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF2B140A), // Rich warm dark bronze
-                        Color(0xFF1B0B04), // Deep chocolate espresso
-                        Color(0xFF101C12), // Subtle deep emerald green undertone
-                        Color(0xFF0A120D)  // Deep obsidian base
-                    )
-                )
-            )
+            .background(Brush.verticalGradient(colors = bgColors))
     ) {
         Column(
             modifier = Modifier
@@ -236,10 +244,12 @@ fun HomeScreen(
                     onSelectAvatar = { color -> avatarPickingColor = color }
                 )
 
-                // 5b. BOARD THEME SELECTION
+                // 5b. BOARD & BACKGROUND THEME SELECTION
                 BoardThemeSelectionCard(
                     selectedTheme = boardTheme,
-                    onThemeSelected = onSetBoardTheme
+                    onThemeSelected = onSetBoardTheme,
+                    selectedAnimatedBackground = animatedBackground,
+                    onAnimatedBackgroundSelected = onSetAnimatedBackground
                 )
 
                 // 6. GAME SETTINGS (Sound, Startup Music & Vibration)
@@ -1325,8 +1335,20 @@ private fun PlayerNamesCard(
 @Composable
 private fun BoardThemeSelectionCard(
     selectedTheme: BoardTheme,
-    onThemeSelected: (BoardTheme) -> Unit
+    onThemeSelected: (BoardTheme) -> Unit,
+    selectedAnimatedBackground: AnimatedBackground = AnimatedBackground.ROYAL_PALACE,
+    onAnimatedBackgroundSelected: (AnimatedBackground) -> Unit = {}
 ) {
+    val bgThemes = remember {
+        listOf(
+            AnimatedBackground.ROYAL_GOLD,
+            AnimatedBackground.DEEP_OCEAN,
+            AnimatedBackground.EMERALD_FOREST,
+            AnimatedBackground.GALAXY,
+            AnimatedBackground.SUNSET
+        )
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -1335,6 +1357,7 @@ private fun BoardThemeSelectionCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
+            // Header
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Palette,
@@ -1344,7 +1367,7 @@ private fun BoardThemeSelectionCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "BOARD THEME",
+                    text = "BACKGROUND & BOARD THEME",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFFDE047),
@@ -1354,6 +1377,88 @@ private fun BoardThemeSelectionCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Sub-header 1: Background Theme
+            Text(
+                text = "BACKGROUND THEME",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFFCBD5E1),
+                letterSpacing = 0.8.sp
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Background Theme row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                bgThemes.forEach { bg ->
+                    val isSelected = selectedAnimatedBackground == bg ||
+                        (selectedAnimatedBackground == AnimatedBackground.ROYAL_PALACE && bg == AnimatedBackground.ROYAL_GOLD) ||
+                        (selectedAnimatedBackground == AnimatedBackground.JUNGLE && bg == AnimatedBackground.EMERALD_FOREST) ||
+                        (selectedAnimatedBackground == AnimatedBackground.SPACE && bg == AnimatedBackground.GALAXY) ||
+                        (selectedAnimatedBackground == AnimatedBackground.FESTIVAL && bg == AnimatedBackground.SUNSET)
+
+                    val chipColor = when (bg) {
+                        AnimatedBackground.ROYAL_GOLD -> Color(0xFFFDE047)
+                        AnimatedBackground.DEEP_OCEAN -> Color(0xFF38BDF8)
+                        AnimatedBackground.EMERALD_FOREST -> Color(0xFF86EFAC)
+                        AnimatedBackground.GALAXY -> Color(0xFFC084FC)
+                        AnimatedBackground.SUNSET -> Color(0xFFFB7185)
+                        else -> Color(0xFFFDE047)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (isSelected) {
+                                    Brush.verticalGradient(
+                                        listOf(chipColor.copy(alpha = 0.5f), Color(0xFF140804))
+                                    )
+                                } else {
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF180A04), Color(0xFF0F0602))
+                                    )
+                                }
+                            )
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) chipColor else Color(0xFF78350F).copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .clickable { onAnimatedBackgroundSelected(bg) }
+                            .testTag("bg_theme_${bg.name.lowercase()}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = bg.title,
+                            color = if (isSelected) Color.White else Color(0xFFCBD5E1),
+                            fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
+                            fontSize = 10.5.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Sub-header 2: Board Frame Theme
+            Text(
+                text = "BOARD FRAME & CELLS",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFFCBD5E1),
+                letterSpacing = 0.8.sp
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Board Theme row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1363,8 +1468,8 @@ private fun BoardThemeSelectionCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
                             .background(
                                 if (isSelected) {
                                     Brush.verticalGradient(
@@ -1379,7 +1484,7 @@ private fun BoardThemeSelectionCard(
                             .border(
                                 width = if (isSelected) 2.dp else 1.dp,
                                 color = if (isSelected) Color(0xFFFDE047) else Color(0xFF78350F).copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(10.dp)
                             )
                             .clickable { onThemeSelected(theme) }
                             .testTag("board_theme_${theme.name.lowercase()}"),

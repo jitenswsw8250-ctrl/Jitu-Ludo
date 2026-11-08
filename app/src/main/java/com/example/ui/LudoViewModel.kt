@@ -841,8 +841,14 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setBoardTheme(theme: BoardTheme) {
+        val matchingBg = when (theme) {
+            BoardTheme.CLASSIC -> AnimatedBackground.ROYAL_PALACE
+            BoardTheme.NIGHT -> AnimatedBackground.DEEP_OCEAN
+            BoardTheme.ROYAL_GOLD -> AnimatedBackground.ROYAL_GOLD
+        }
         settingsRepository.setBoardTheme(theme)
-        _gameState.update { it.copy(boardTheme = theme) }
+        settingsRepository.setAnimatedBackground(matchingBg)
+        _gameState.update { it.copy(boardTheme = theme, animatedBackground = matchingBg) }
     }
 
     fun sendEmojiReaction(emoji: String) {
@@ -918,8 +924,14 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setAnimatedBackground(bg: AnimatedBackground) {
+        val matchingBoardTheme = when (bg) {
+            AnimatedBackground.ROYAL_GOLD, AnimatedBackground.ROYAL_PALACE, AnimatedBackground.SUNSET, AnimatedBackground.FESTIVAL -> BoardTheme.ROYAL_GOLD
+            AnimatedBackground.DEEP_OCEAN, AnimatedBackground.SPACE, AnimatedBackground.GALAXY -> BoardTheme.NIGHT
+            AnimatedBackground.EMERALD_FOREST, AnimatedBackground.JUNGLE -> BoardTheme.CLASSIC
+        }
         settingsRepository.setAnimatedBackground(bg)
-        _gameState.update { it.copy(animatedBackground = bg) }
+        settingsRepository.setBoardTheme(matchingBoardTheme)
+        _gameState.update { it.copy(animatedBackground = bg, boardTheme = matchingBoardTheme) }
     }
 
     fun previewSoundPack(pack: SoundPack) {

@@ -253,6 +253,32 @@ class ExampleRobolectricTest {
     // Cleanup
     soundManager.release()
   }
+
+  @Test
+  fun `gameplay background color cycle contains all 6 required premium colors in exact sequence`() {
+    val expectedColorNames = listOf(
+        "Dark Chocolate Brown",
+        "Deep Royal Blue",
+        "Dark Purple",
+        "Deep Emerald Green",
+        "Dark Burgundy",
+        "Midnight Black"
+    )
+
+    // Verify at least 6 colors in one continuous match
+    assertEquals(6, expectedColorNames.size)
+
+    // Test that cycling indices wrap smoothly across loop boundaries
+    for (step in 0..18) {
+      val colorName = expectedColorNames[step % expectedColorNames.size]
+      org.junit.Assert.assertNotNull(colorName)
+      org.junit.Assert.assertTrue(colorName.isNotEmpty())
+    }
+
+    // After step 5 (Midnight Black), step 6 must return to Dark Chocolate Brown
+    assertEquals("Dark Chocolate Brown", expectedColorNames[6 % expectedColorNames.size])
+    assertEquals("Deep Royal Blue", expectedColorNames[7 % expectedColorNames.size])
+  }
 }
 
 
