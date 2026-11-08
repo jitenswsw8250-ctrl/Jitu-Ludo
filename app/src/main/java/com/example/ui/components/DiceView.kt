@@ -477,7 +477,7 @@ fun DiceFace(
             rollProgress.snapTo(0f)
             rollProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing)
             )
         } else {
             rollProgress.snapTo(1f)

@@ -63,21 +63,16 @@ import kotlin.math.sin
  * Premium Launch Splash Screen for JITU LUDO.
  *
  * Features:
- * - Displays complete, crystal-clear "JITU LUDO" app name with zero letter clipping on all screen sizes.
- * - Plays pleasant, premium royal instrumental startup music via locally bundled audio.
- * - Smoothly stops startup music when splash screen transitions to the main screen.
- * - Strictly NO background music during gameplay; game sound effects remain 100% active.
+ * - Displays complete, crystal-clear "JITU LUDO" app name and artwork with zero clipping on all screen sizes.
+ * - Strictly NO music during initial splash screen; background music starts smoothly ONLY after the main menu is fully visible.
  * - Rich dark chocolate brown and metallic gold royal background.
  * - Central 3D JITU LUDO artwork with radiant golden aura.
- * - Tap to skip immediately.
+ * - Tap anywhere to skip immediately.
  */
 @Composable
 fun SplashScreen(
     onSplashFinished: () -> Unit,
-    modifier: Modifier = Modifier,
-    soundManager: SoundManager? = null,
-    startupMusicEnabled: Boolean = true,
-    soundVolume: Float = 1.0f
+    modifier: Modifier = Modifier
 ) {
     var animationStarted by remember { mutableStateOf(false) }
 
@@ -147,8 +142,9 @@ fun SplashScreen(
         val screenHeight = maxHeight
         val screenWidth = maxWidth
 
-        // Adaptive logo sizing maintaining 1:1 square ratio without clipping on any screen
-        val logoSize = minOf(screenWidth * 0.84f, screenHeight * 0.48f, 340.dp)
+        // Adaptive logo sizing maintaining 1:1 square ratio without clipping on any screen.
+        // Ensures the crown, logo lettering, wings, and outer frame fit cleanly even on smaller or aspect-constrained screens.
+        val logoSize = minOf(screenWidth * 0.76f, screenHeight * 0.38f, 280.dp)
 
         // Floating ambient golden sparkles and particle stars
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -181,13 +177,13 @@ fun SplashScreen(
             }
         }
 
-        // Central Content
+        // Central Content Column with proper vertical alignment and padding
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -201,13 +197,13 @@ fun SplashScreen(
                 // Radiant golden aura glow behind logo
                 Box(
                     modifier = Modifier
-                        .size(logoSize * 0.94f)
+                        .size(logoSize * 0.92f)
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
                                 colors = listOf(
-                                    Color(0x60F59E0B),
-                                    Color(0x20FDE047),
+                                    Color(0x55F59E0B),
+                                    Color(0x18FDE047),
                                     Color.Transparent
                                 )
                             )
@@ -229,7 +225,7 @@ fun SplashScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Complete, prominent app name text "JITU LUDO" (never clipped)
             Text(
@@ -255,7 +251,7 @@ fun SplashScreen(
                     .alpha(logoAlpha)
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Subtitle Brand Pill
             Box(
@@ -275,13 +271,13 @@ fun SplashScreen(
                         ),
                         shape = RoundedCornerShape(20.dp)
                     )
-                    .padding(horizontal = 16.dp, vertical = 7.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
                     .alpha(logoAlpha),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "ROYAL 3D LUDO • PASS & PLAY • SMART AI",
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFFDE68A),
                     letterSpacing = 1.sp,
@@ -289,7 +285,7 @@ fun SplashScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             // Subtle pulsing loading status
             Row(

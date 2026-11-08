@@ -129,17 +129,11 @@ fun LudoBoardView(
                                     val tapRow = (tapOffset.y / cellSize).toInt().coerceIn(0, 14)
 
                                     var chosenToken: Token? = null
-                                    var closestDist = Float.MAX_VALUE
 
-                                    // 1. Priority check: Tokens on the board (track cells, starting cell, home lanes)
+                                    // 1. Check tokens on the board (track cells & home lane cells)
+                                    // Touching anywhere inside the existing board cell occupied by an eligible token selects it.
                                     val onBoardMovable = movableTokens.filter { it.position is TokenPosition.OnBoard }
-                                    for (token in onBoardMovable) {
-                                        val displayCenter = getTokenDisplayCenter(token, allTokens, cellSize)
-                                        val headCenter = Offset(displayCenter.x, displayCenter.y - cellSize * 0.22f)
-                                        val distCenter = hypot(tapOffset.x - displayCenter.x, tapOffset.y - displayCenter.y)
-                                        val distHead = hypot(tapOffset.x - headCenter.x, tapOffset.y - headCenter.y)
-                                        val minTokenDist = minOf(distCenter, distHead)
-
+                                    val tokensInCell = onBoardMovable.filter { token ->
                                         val step = (token.position as TokenPosition.OnBoard).step
                                         val coord = if (step < 51) {
                                             val trackIdx = (token.color.startTrackIndex + step) % LudoBoardMap.TRACK_LENGTH
@@ -153,21 +147,23 @@ fun LudoBoardView(
                                                 PlayerColor.BLUE -> LudoBoardMap.BLUE_HOME_LANE
                                             }.getOrNull(laneIdx)
                                         }
+                                        coord != null && (tapCol == coord.col && tapRow == coord.row)
+                                    }
 
-                                        val isCellHit = coord != null && (tapCol == coord.col && tapRow == coord.row)
-                                        if (isCellHit || minTokenDist <= cellSize * 1.35f) {
-                                            if (minTokenDist < closestDist) {
-                                                closestDist = minTokenDist
-                                                chosenToken = token
-                                            }
+                                    if (tokensInCell.isNotEmpty()) {
+                                        // If multiple stacked eligible tokens occupy the tapped cell, pick the one closest to tap point
+                                        chosenToken = tokensInCell.minByOrNull { token ->
+                                            val center = getTokenDisplayCenter(token, allTokens, cellSize)
+                                            hypot(tapOffset.x - center.x, tapOffset.y - center.y)
                                         }
                                     }
 
                                     // 2. Base yard tokens check (bringing a token out of base)
+                                    // When roll is 6 and player has tokens in base, tapping within the player's 6x6 base yard
+                                    // selects an eligible base token
                                     if (chosenToken == null) {
                                         val baseMovable = movableTokens.filter { it.position is TokenPosition.InBase }
                                         if (baseMovable.isNotEmpty()) {
-                                            // Check if user tapped inside this player's colored 6x6 home yard quadrant
                                             val inHomeYard = when (curPlayer.color) {
                                                 PlayerColor.GREEN -> tapRow in 0..5 && tapCol in 0..5
                                                 PlayerColor.YELLOW -> tapRow in 0..5 && tapCol in 9..14
@@ -176,28 +172,24 @@ fun LudoBoardView(
                                             }
 
                                             if (inHomeYard) {
-                                                // Pick closest base slot among movable base tokens, or first available
-                                                var closestBaseToken: Token? = null
-                                                var closestBaseDist = Float.MAX_VALUE
-                                                for (token in baseMovable) {
+                                                // Select base token closest to the touched base position
+                                                chosenToken = baseMovable.minByOrNull { token ->
                                                     val slotCenter = getTokenDisplayCenter(token, allTokens, cellSize)
-                                                    val dist = hypot(tapOffset.x - slotCenter.x, tapOffset.y - slotCenter.y)
-                                                    if (dist < closestBaseDist) {
-                                                        closestBaseDist = dist
-                                                        closestBaseToken = token
-                                                    }
-                                                }
-                                                chosenToken = closestBaseToken ?: baseMovable.firstOrNull()
-                                            } else {
-                                                // Check proximity to base sockets even if tapped slightly outside
-                                                for (token in baseMovable) {
-                                                    val slotCenter = getTokenDisplayCenter(token, allTokens, cellSize)
-                                                    val dist = hypot(tapOffset.x - slotCenter.x, tapOffset.y - slotCenter.y)
-                                                    if (dist <= cellSize * 1.35f && dist < closestDist) {
-                                                        closestDist = dist
-                                                        chosenToken = token
-                                                    }
-                                                }
+                                                    hypot(tapOffset.x - slotCenter.x, tapOffset.y - slotCenter.y)
+                                                } ?: baseMovable.firstOrNull()
+                                            }
+                                        }
+                                    }
+
+                                    // 3. Fallback: Direct touch on token visual bounds
+                                    if (chosenToken == null) {
+                                        var closestDist = Float.MAX_VALUE
+                                        for (token in movableTokens) {
+                                            val displayCenter = getTokenDisplayCenter(token, allTokens, cellSize)
+                                            val dist = hypot(tapOffset.x - displayCenter.x, tapOffset.y - displayCenter.y)
+                                            if (dist <= cellSize * 0.65f && dist < closestDist) {
+                                                closestDist = dist
+                                                chosenToken = token
                                             }
                                         }
                                     }

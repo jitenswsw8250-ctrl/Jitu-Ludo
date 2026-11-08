@@ -317,8 +317,8 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
                     forcedRoll ?: Random.nextInt(1, 7)
                 }
 
-                // 2. Smooth natural roll duration (800ms) before settling on final face
-                delay(800)
+                // 2. Smooth natural roll duration (500ms) before settling on final face
+                delay(500)
 
                 val updatedState = LudoEngine.rollDice(_gameState.value, forcedRoll = finalRoll)
                 _gameState.update { current ->
@@ -348,15 +348,15 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
                 val currentPlayer = updatedState.currentPlayer
                 if (updatedState.phase == TurnPhase.SELECTING_TOKEN && currentPlayer != null) {
                     if (currentPlayer.isBot) {
-                        scheduleBotMove(delayMs = 420)
+                        scheduleBotMove(delayMs = 260)
                     } else {
-                        // If exactly one token can legally move, auto-move smoothly after 420ms
+                        // If exactly one token can legally move, auto-move smoothly after 250ms
                         val movable = updatedState.movableTokenIds
                         if (movable.size == 1) {
                             val singleTokenId = movable.first()
                             autoMoveJob?.cancel()
                             autoMoveJob = viewModelScope.launch {
-                                delay(420)
+                                delay(250)
                                 val cur = _gameState.value
                                 if (cur.phase == TurnPhase.SELECTING_TOKEN &&
                                     cur.movableTokenIds.size == 1 &&
@@ -369,8 +369,8 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                 } else if (updatedState.phase == TurnPhase.TURN_TRANSITION) {
-                    // Turn transition delay: show roll message briefly before passing turn to next player
-                    delay(750)
+                    // Turn transition delay: show roll message briefly (350ms) before passing turn to next player
+                    delay(350)
                     val nextTurnIndex = LudoEngine.getNextActivePlayerIndex(updatedState.players, updatedState.currentTurnIndex)
                     val nextPlayer = updatedState.players[nextTurnIndex]
                     _gameState.update {
@@ -386,7 +386,7 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
                     _hasSavedGame.value = true
 
                     soundManager.playTurnChange(_gameState.value.soundEnabled)
-                    checkBotTurn(delayMs = 450)
+                    checkBotTurn(delayMs = 280)
                 }
             } finally {
                 isActionLocked = false
@@ -604,7 +604,7 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
         if (outcome.captureEvent != null) {
             captureDismissJob?.cancel()
             captureDismissJob = viewModelScope.launch {
-                delay(1300)
+                delay(850)
                 _gameState.update { current ->
                     if (current.captureEvent?.eventId == outcome.captureEvent.eventId) {
                         current.copy(captureEvent = null)
@@ -615,9 +615,9 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
 
         if (!outcome.updatedState.isGameOver) {
             val botDelay = when {
-                outcome.captureEvent != null -> 1350L
-                outcome.hasBonusTurn -> 550L
-                else -> 420L
+                outcome.captureEvent != null -> 850L
+                outcome.hasBonusTurn -> 350L
+                else -> 260L
             }
             checkBotTurn(delayMs = botDelay)
         }
@@ -655,7 +655,7 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
         _matchHistory.value = emptyList()
     }
 
-    private fun checkBotTurn(delayMs: Long = 450) {
+    private fun checkBotTurn(delayMs: Long = 260) {
         val state = _gameState.value
         if (state.isGameOver) return
 
@@ -666,7 +666,7 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
                 delay(delayMs)
                 var waitCount = 0
                 while (isActionLocked && waitCount < 30) {
-                    delay(50)
+                    delay(30)
                     waitCount++
                 }
 
@@ -682,7 +682,7 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun scheduleBotMove(delayMs: Long = 420) {
+    private fun scheduleBotMove(delayMs: Long = 260) {
         botJob?.cancel()
         botJob = viewModelScope.launch {
             delay(delayMs)
@@ -721,7 +721,7 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
                 _hasSavedGame.value = true
 
                 soundManager.playTurnChange(_gameState.value.soundEnabled)
-                checkBotTurn(delayMs = 450)
+                checkBotTurn(delayMs = 280)
                 return@launch
             }
 

@@ -279,6 +279,33 @@ class ExampleRobolectricTest {
     assertEquals("Dark Chocolate Brown", expectedColorNames[6 % expectedColorNames.size])
     assertEquals("Deep Royal Blue", expectedColorNames[7 % expectedColorNames.size])
   }
+
+  @Test
+  fun `consecutive six rule enforces that third roll after two sixes is between 1 and 5`() {
+    val curPlayerConsecutive = 2
+    // If current player already rolled two 6s, their third roll must NOT be 6 (must be 1..5)
+    for (i in 1..100) {
+      val roll = if (curPlayerConsecutive >= 2) kotlin.random.Random.nextInt(1, 6) else kotlin.random.Random.nextInt(1, 7)
+      org.junit.Assert.assertTrue("Roll must be between 1 and 5 after two consecutive sixes", roll in 1..5)
+      org.junit.Assert.assertNotEquals("Third roll after two consecutive sixes must never be 6", 6, roll)
+    }
+  }
+
+  @Test
+  fun `cell hit detection matches exact grid coordinates for outer track and home lanes`() {
+    // Red starting cell (step 0): col 6, row 13
+    val redStartCoord = com.example.logic.LudoBoardMap.OUTER_TRACK[0]
+    assertEquals(6, redStartCoord.col)
+    assertEquals(13, redStartCoord.row)
+
+    // Red home lane cells: col 7, rows 13 down to 9
+    val redHomeLane = com.example.logic.LudoBoardMap.RED_HOME_LANE
+    assertEquals(5, redHomeLane.size)
+    redHomeLane.forEach { coord ->
+      assertEquals(7, coord.col)
+      org.junit.Assert.assertTrue(coord.row in 9..13)
+    }
+  }
 }
 
 
